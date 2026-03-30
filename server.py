@@ -7,6 +7,9 @@ from pathlib import Path
 import cv2
 
 
+from run_metrabs_video import _process_frames
+
+
 app = FastAPI(title="Pose Estimation Backend API")
 
 # App dependencies
@@ -50,25 +53,12 @@ def extract_frames(video_path, max_frames=50):
 
 
 
+def metrabs_pose_inference(frames):
+    print(f"[MeTRAbs] Running on {len(frames)} frames...")
+    poses = _process_frames(frames)
 
-
-
-
-
-
-# Replace with metrabs
-
-def fake_pose_inference(frames):
-
-    pose_results = []
-
-    return pose_results
-
-
-
-
-
-
+    print("[MeTRAbs] Finished inference")
+    return poses
 
 
 
@@ -84,7 +74,8 @@ def run_inference(job_id, video_path):
         time.sleep(1)
 
         frames = extract_frames(video_path)
-        poses = fake_pose_inference(frames)
+        poses = metrabs_pose_inference(frames)
+
 
         jobs[job_id]["result"] = {
             "job_id": job_id,
@@ -119,11 +110,14 @@ async def upload_video(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...)
 ):
-    if not file.filename.endswith((".mp4", ".mov", ".avi")):
+    filename = file.filename.lower()
+
+    if not filename.endswith((".mp4", ".mov", ".avi")):
         return JSONResponse(
             status_code=400,
             content={"error": "Unsupported file type"}
-        )
+    )
+
 
     job_id = str(uuid.uuid4())
     video_path = UPLOAD_DIR / f"{job_id}.mp4"
